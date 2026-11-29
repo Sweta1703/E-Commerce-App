@@ -5,7 +5,7 @@ import axios from 'axios';
 
 export const ShopContext = createContext();
 const ShopContextProvider = (props) => {
-    const currency = '$';
+    const currency = '₹';
     const delivery_fee = 10;
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
     const [search, setSearch] = useState('');
@@ -13,7 +13,43 @@ const ShopContextProvider = (props) => {
     const [cartItems, setCartItems] = useState({});
     const [products, setProducts] = useState([]);
     const [token, setToken] = useState('')
+    const [userData, setUserData] = useState(false);
+    const [wishlist, setWishlist] = useState(() => {
+        try {
+            const saved = localStorage.getItem('wishlist');
+            return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+            return [];
+        }
+    });
     const navigate = useNavigate();
+
+    const toggleWishlist = (productId) => {
+        const isAlreadyIn = wishlist.includes(productId);
+        if (isAlreadyIn) {
+            setWishlist(prev => prev.filter(id => id !== productId));
+            toast.info('Removed from Wishlist', { toastId: 'wishlist-toast' });
+        } else {
+            setWishlist(prev => [...prev, productId]);
+            toast.success('Added to Wishlist', { toastId: 'wishlist-toast' });
+        }
+    };
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('wishlist', JSON.stringify(wishlist));
+        } catch (e) {
+            console.log(e);
+        }
+    }, [wishlist]);
+
+    const isInWishlist = (productId) => {
+        return wishlist.includes(productId);
+    };
+
+    const getWishlistCount = () => {
+        return wishlist.length;
+    };
 
     const addToCart = async (itemId, size) => {
         if (!size) {
@@ -118,16 +154,40 @@ const ShopContextProvider = (props) => {
         }
     }
 
+    const getUserProfile = async (userToken = token) => {
+        if (!userToken) return;
+        try {
+            const response = await axios.get(backendUrl + '/api/user/profile', { headers: { token: userToken } });
+            if (response.data.success) {
+                setUserData(response.data.user);
+            }
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const logout = () => {
+        localStorage.removeItem('token');
+        setToken('');
+        setUserData(false);
+        setCartItems({});
+        navigate('/login');
+    };
+
     useEffect(() => {
         getProductsData();
     }, [])
 
     useEffect(() => {
         if (!token && localStorage.getItem('token')) {
-            setToken(localStorage.getItem('token'))
-            getUserCart(localStorage.getItem('token'));
+            const savedToken = localStorage.getItem('token');
+            setToken(savedToken);
+            getUserCart(savedToken);
+            getUserProfile(savedToken);
+        } else if (token) {
+            getUserProfile(token);
         }
-    }, [])
+    }, [token])
 
     const value = {
         products,
@@ -136,6 +196,8 @@ const ShopContextProvider = (props) => {
         search, setSearch,
         showSearch, setShowSearch,
         cartItems, setCartItems, addToCart, getCartCount, updateQuantity, getCartAmount,
+        wishlist, toggleWishlist, isInWishlist, getWishlistCount,
+        userData, setUserData, getUserProfile, logout,
         navigate, backendUrl, setToken, token
     }
     return (

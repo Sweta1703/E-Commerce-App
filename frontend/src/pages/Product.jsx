@@ -4,10 +4,25 @@ import { ShopContext } from '../context/ShopContext'
 import { assets } from '../assets/assets';
 import RelatedProducts from '../components/RelatedProducts';
 
+const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+
+const sortSizes = (sizes = []) => {
+  return [...sizes].sort((a, b) => {
+    const iA = sizeOrder.indexOf(String(a).toUpperCase());
+    const iB = sizeOrder.indexOf(String(b).toUpperCase());
+    if (iA !== -1 && iB !== -1) return iA - iB;
+    if (iA !== -1) return -1;
+    if (iB !== -1) return 1;
+    const numA = parseFloat(a);
+    const numB = parseFloat(b);
+    if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+    return String(a).localeCompare(String(b));
+  });
+};
 
 const Product = () => {
 const {productId} = useParams();
-const {products, currency, addToCart} = useContext(ShopContext);
+const {products, currency, addToCart, toggleWishlist, isInWishlist} = useContext(ShopContext);
 const [productData, setProductData] = useState(false);
 const[image, setImage] = useState('');
 const [size, setSize] = useState('');
@@ -59,12 +74,30 @@ useEffect(() => {
           <div className='flex flex-col gap-4 my-8'>
             <p>Select Size</p>
             <div className='flex gap-2'>
-              {productData.sizes.map((item, index) => (
+              {sortSizes(productData.sizes).map((item, index) => (
                 <button onClick={() => setSize(item)} className={`border py-2 px-4 bg-gray-100 ${item === size ? "border-orange font-semibold" : ""}`} key={index}>{item}</button>
               ))}
             </div>
           </div>
-          <div onClick={() => addToCart(productData._id, size)} className='border border-black text-white px-6 py-2 text-base bg-black active:bg-gray-700 inline-block mt-2 cursor-pointer'>ADD TO CART</div>
+          <div className='flex items-center gap-3 mt-4'>
+            <div onClick={() => addToCart(productData._id, size)} className='border border-black text-white px-8 py-3 text-sm bg-black active:bg-gray-700 inline-block cursor-pointer'>
+              ADD TO CART
+            </div>
+            <button
+              onClick={() => toggleWishlist(productData._id)}
+              className={`py-2.5 px-4 border rounded transition-all flex items-center gap-2 cursor-pointer ${
+                isInWishlist(productData._id)
+                  ? 'bg-pink-50 border-[#C586A5] text-[#C586A5]'
+                  : 'bg-gray-50 border-gray-300 hover:bg-gray-100 text-gray-700'
+              }`}
+              title={isInWishlist(productData._id) ? "Remove from Wishlist" : "Add to Wishlist"}
+            >
+              <img src={assets.wishlist_icon} alt="Wishlist" className='w-5 h-5' />
+              <span className='text-xs font-medium'>
+                {isInWishlist(productData._id) ? "Wishlisted" : "Add to Wishlist"}
+              </span>
+            </button>
+          </div>
           <hr className='mt-8 sm:w-4/5'/>
           <div className='text-sm text-gray-500 mt-5 flex flex-col gap-1'>
             <p>100% Original Product</p>

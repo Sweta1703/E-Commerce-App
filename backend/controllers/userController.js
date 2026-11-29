@@ -35,18 +35,18 @@ const registerUser = async (req,res) => {
         console.log(req.body);
         const { name, email, password } = req.body;
         
-        //checking usser already exists or not
+        //checking user already exists or not
         const exists = await userModel.findOne({email});
         if (exists){
-            return res.json({success:false, message:"User alreaady exists"})
+            return res.json({success:false, message:"User already exists"})
         }
 
-        //validating email format & Strong Passwword
+        //validating email format & Strong Password
         if(!validator.isEmail(email)){
-            return res.json({success:false, messagge:"Please enter a valid email"})
+            return res.json({success:false, message:"Please enter a valid email"})
         }
         if(password.length < 8){
-            return res.json({success:false, messagge:"Please enter a strong password"})
+            return res.json({success:false, message:"Please enter a strong password"})
         }
         //hashing user password
         const salt = await bcrypt.genSalt(10);
@@ -80,4 +80,47 @@ const adminLogin = async (req,res) => {
     }
 }
 
-export { loginUser,registerUser,adminLogin }
+//Route for getting user profile 
+const getUserProfile = async (req, res) => {
+    try {
+        const userId = req.body?.userId || req.userId;
+        const user = await userModel.findById(userId).select('-password');
+        if (!user) {
+            return res.json({ success: false, message: "User not found" });
+        }
+        res.json({ success: true, user });
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message });
+    }
+}
+
+//Route for updating user profile
+const updateUserProfile = async (req, res) => {
+    try {
+        const userId = req.body?.userId || req.userId;
+        const { name, email, phone, address } = req.body || {};
+        const updateData = {};
+        if (name) updateData.name = name;
+        if (email) {
+            if (!validator.isEmail(email)) {
+                return res.json({ success: false, message: "Please enter a valid email address" });
+            }
+            const exists = await userModel.findOne({ email, _id: { $ne: userId } });
+            if (exists) {
+                return res.json({ success: false, message: "Email is already taken by another account" });
+            }
+            updateData.email = email;
+        }
+        if (phone !== undefined) updateData.phone = phone;
+        if (address !== undefined) updateData.address = address;
+
+        const updated = await userModel.findByIdAndUpdate(userId, updateData, { new: true }).select('-password');
+        res.json({ success: true, message: "Profile updated successfully", user: updated });
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message });
+    }
+}
+
+export { loginUser, registerUser, adminLogin, getUserProfile, updateUserProfile }

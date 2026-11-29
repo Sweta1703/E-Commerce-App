@@ -1,11 +1,13 @@
-import React, { useState,useContext } from 'react'
+import React, { useState, useContext, useRef, useEffect } from 'react'
 import { assets } from '../assets/assets'
 import { Link, NavLink } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext';
 
 const Navbar = () => {
   const [visible, setVisible] = useState(false);
-  const {setShowSearch, getCartCount, navigate, token,  setToken, setCartItems } = useContext(ShopContext);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+  const {setShowSearch, getCartCount, getWishlistCount, navigate, token, setToken, setCartItems } = useContext(ShopContext);
 
   const logout = () => {
     navigate('/login')
@@ -13,6 +15,16 @@ const Navbar = () => {
     setToken('')
     setCartItems({})
   }
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <div className="flex items-center justify-between py-5 font-medium"> 
@@ -38,23 +50,70 @@ const Navbar = () => {
       </ul>
       {/* Icons */}
       <div className="flex items-center gap-6">
-        <img onClick={() => setShowSearch(true)} src={assets.search_icon} alt="Search" className="w-5 cursor-pointer" />
+        <img onClick={() => setShowSearch(true)} src={assets.search_icon} alt="Search" className="w-5 min-w-5 cursor-pointer" />
+        
+        {/* Wishlist */}
+        <Link to="/wishlist" className="relative" title="Wishlist">
+          <img src={assets.wishlist_icon} alt="Wishlist" className="w-5 min-w-5 cursor-pointer" />
+          {getWishlistCount() > 0 && (
+            <p className="absolute right-[-5px] bottom-[-5px] w-4 text-center leading-4 bg-black text-white aspect-square rounded-full text-[8px]">
+              {getWishlistCount()}
+            </p>
+          )}
+        </Link>
+
         {/* Profile Dropdown */}
-        <div className="group relative">
-          <img onClick={() => token ? null : navigate('/login')} className="w-5 cursor-pointer" src={assets.profile_icon} alt="profile" />
+        <div ref={profileRef} className="relative">
+          <img 
+            onClick={() => {
+              if (!token) {
+                navigate('/login');
+              } else {
+                setProfileMenuOpen((prev) => !prev);
+              }
+            }} 
+            className="w-5 min-w-5 cursor-pointer" 
+            src={assets.profile_icon} 
+            alt="profile" 
+          />
           {/* Dropdown Menu */}
-          { token && 
-          <div className="group-hover:block hidden absolute dropdown-menu right-0 pt-4">
-            <div className="flex flex-col gap-2 w-36 py-3 px-5 bg-slate-100 text-gray-500 rounded">
-              <p className="cursor-pointer hover:text-black">My Profile</p>
-              <p onClick={()=>navigate('/orders')} className="cursor-pointer hover:text-black">My Orders</p>
-              <p onClick={logout} className="cursor-pointer hover:text-black">Logout</p>
+          {token && profileMenuOpen && (
+            <div className="absolute dropdown-menu right-0 pt-3 z-50">
+              <div className="flex flex-col gap-2 w-36 py-3 px-5 bg-slate-100 text-gray-600 rounded shadow-md border border-gray-200">
+                <p 
+                  onClick={() => {
+                    navigate('/profile');
+                    setProfileMenuOpen(false);
+                  }} 
+                  className="cursor-pointer hover:text-black py-0.5"
+                >
+                  My Profile
+                </p>
+                <p 
+                  onClick={() => {
+                    navigate('/orders');
+                    setProfileMenuOpen(false);
+                  }} 
+                  className="cursor-pointer hover:text-black py-0.5"
+                >
+                  My Orders
+                </p>
+                <p 
+                  onClick={() => {
+                    logout();
+                    setProfileMenuOpen(false);
+                  }} 
+                  className="cursor-pointer hover:text-red-600 text-red-500 py-0.5"
+                >
+                  Logout
+                </p>
+              </div>
             </div>
-          </div>} 
+          )} 
         </div>
         {/* Cart */}
         <Link to="/Cart" className="relative">
-          <img src={assets.cart_icon} alt="Cart" className="w-5 cursor-pointer" />
+          <img src={assets.cart_icon} alt="Cart" className="w-5 min-w-5 cursor-pointer" />
           <p className="absolute right-[-5px] bottom-[-5px] w-4 text-center leading-4 bg-black text-white aspect-square rounded-full text-[8px]">
             {getCartCount()}
           </p>
@@ -73,6 +132,7 @@ const Navbar = () => {
           <NavLink onClick={() => setVisible(false)} className='block py-2 pl-6 border'to='/collection'>COLLECTION</NavLink>
           <NavLink onClick={() => setVisible(false)} className='block py-2 pl-6 border'to='/about'>ABOUT</NavLink>
           <NavLink onClick={() => setVisible(false)} className='block py-2 pl-6 border'to='/contact'>CONTACT</NavLink>
+          <NavLink onClick={() => setVisible(false)} className='block py-2 pl-6 border'to='/wishlist'>WISHLIST ({getWishlistCount()})</NavLink>
         </div>
       </div>
     </div>

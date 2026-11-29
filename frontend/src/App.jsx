@@ -15,6 +15,8 @@ import SearchBar from "./components/SearchBar";
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Verify from "./pages/Verify";
+import Wishlist from "./pages/Wishlist";
+import Profile from "./pages/Profile";
 
 const App = () => {
   return (
@@ -32,6 +34,8 @@ const App = () => {
         <Route path="/login" element={<Login/>} />
         <Route path="/place-order" element={<PlaceOrder/>} />
         <Route path="/orders" element={<Order/>} />
+        <Route path="/profile" element={<Profile/>} />
+        <Route path="/wishlist" element={<Wishlist/>} />
         <Route path="/verify" element={<Verify/>} />
       </Routes>
       <Footer/>

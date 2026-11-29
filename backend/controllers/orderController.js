@@ -33,7 +33,7 @@ const placeOrder = async (req, res) => {
 }
 
 //placing orders using Stripe Method
-const currency = 'usd';
+const currency = 'inr';
 const placeOrderStripe = async (req, res) => {
     try {
         const { userId, items, amount, address } = req.body;
@@ -55,7 +55,7 @@ const placeOrderStripe = async (req, res) => {
                 product_data: {
                     name: item.name
                 },
-                unit_amount: item.price * 100,
+                unit_amount: Math.round(item.price * 100),
             },
             quantity: item.quantity,
         }))
@@ -65,7 +65,7 @@ const placeOrderStripe = async (req, res) => {
                 product_data: {
                     name: "Delivery Charges"
                 },
-                unit_amount: deliveryCharge * 100,
+                unit_amount: Math.round(deliveryCharge * 100),
             },
             quantity: 1,
         })
@@ -85,10 +85,13 @@ const placeOrderStripe = async (req, res) => {
 //Verify Stripe 
 const verifyStripe = async (req, res) => {
     try {
-        if (success === 'true') {
+        const { orderId, success } = req.body;
+        const userId = req.body?.userId || req.userId;
+
+        if (success === 'true' || success === true) {
             await orderModel.findByIdAndUpdate(orderId, {
                 payment: true,
-                status: "Placed"
+                status: "Order Placed"
             });
             await userModel.findByIdAndUpdate(userId, {
                 cartData: {}
@@ -114,11 +117,16 @@ const verifyStripe = async (req, res) => {
     }
 };
 
-
 //all orders data for Admin Panel
 const allOrders = async (req, res) => {
     try {
-        const orders = await orderModel.find();
+        const orders = await orderModel.find({
+            $or: [
+                { paymentMethod: 'COD' },
+                { payment: true },
+                { status: { $in: ['Placed', 'Packing', 'Shipped', 'Out for delivery', 'Delivered'] } }
+            ]
+        });
         res.json({ success: true, orders });
     } catch (error) {
         console.log(error);
@@ -129,8 +137,15 @@ const allOrders = async (req, res) => {
 //User Order Data for Frontend
 const userOrders = async (req, res) => {
     try {
-        const { userId } = req.body;
-        const orders = await orderModel.find({ userId });
+        const userId = req.body?.userId || req.userId;
+        const orders = await orderModel.find({
+            userId,
+            $or: [
+                { paymentMethod: 'COD' },
+                { payment: true },
+                { status: { $in: ['Placed', 'Packing', 'Shipped', 'Out for delivery', 'Delivered'] } }
+            ]
+        });
         res.json({ success: true, orders });
     } catch (error) {
         console.log(error);
