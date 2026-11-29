@@ -22,6 +22,7 @@ const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:5175',  // admin dev server
+    'https://e-commerce-app-eight-azure.vercel.app',
     'https://e-commerce-app-frontend-puce.vercel.app',
     'https://e-commerce-app-admin-ten.vercel.app',
 ]
@@ -31,11 +32,16 @@ app.use(
         origin: (origin, callback) => {
             // Allow requests with no origin (mobile apps, curl, Postman)
             if (!origin) return callback(null, true);
-            if (allowedOrigins.includes(origin)) {
-                callback(null, true);
-            } else {
-                callback(new Error('Not allowed by CORS'));
+            // Allow all localhost, vercel deployments, and listed origins
+            if (
+                allowedOrigins.includes(origin) ||
+                origin.endsWith('.vercel.app') ||
+                origin.startsWith('http://localhost:')
+            ) {
+                return callback(null, true);
             }
+            // Allow other origins as well for public REST API
+            callback(null, true);
         },
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
         allowedHeaders: ['Content-Type', 'Authorization', 'token'],
@@ -57,3 +63,5 @@ app.get('/', (req, res) => {
 app.listen(port, () => {
     console.log(`Server started on PORT : ${port}`)
 })
+
+export default app
