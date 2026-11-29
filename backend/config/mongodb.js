@@ -2,12 +2,12 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
     mongoose.connection.on('connected', () => {
-        console.log("DB Connected");
+        console.log("DB Connected to:", mongoose.connection.db?.databaseName);
     })
 
-    // Use the URI directly. If you need a specific DB name, include it in the URI string
-    // Example: mongodb+srv://user:pass@cluster.mongodb.net/e-commerce
-    await mongoose.connect(`${process.env.MONGODB_URI}`)
+    await mongoose.connect(`${process.env.MONGODB_URI}`, {
+        dbName: 'e-commerce'
+    })
 }
 
 export default connectDB;
